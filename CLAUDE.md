@@ -486,11 +486,13 @@ Wall runs (edge-pivot pieces — extend one FloorStep in rotation direction):
     West  (Y=-90°): startZ = -HalfDepth + FloorStep * 1.5f
   step in PlaceWallRun = FloorStep
 
-Wall rotations (face inward):
-  North → Quaternion.identity        (Y=0°)
-  South → Quaternion.Euler(0,180,0)
-  East  → Quaternion.Euler(0, 90,0)
-  West  → Quaternion.Euler(0,-90,0)
+Wall rotations (face inward — local +Z points toward room centre):
+  North → Quaternion.Euler(0, 180, 0)   (Y=180°)
+  South → Quaternion.identity            (Y=0°)
+  East  → Quaternion.Euler(0, -90, 0)   (Y=-90°)
+  West  → Quaternion.Euler(0,  90, 0)   (Y=90°)
+
+  Props parented to walls with local +Z offsets land on the interior side.
 
 Corner pieces — Wall type, never Column:
   Each corner has its own WallSize setting (NW/NE/SW/SE).
@@ -556,6 +558,15 @@ Door placement:
   Exit_N_1, etc.
   RoomPiece is auto-added to MOD root if not already present.
 
+  ExitPoint tangential offset fix — wall pieces have an edge pivot at one
+  end of their 4-unit slot, not the center. DoorCenterFromWallPivot shifts
+  the ExitPoint half a FloorStep (2 units) along the run axis toward the
+  geometric center of the opening:
+    North: pivot X − 2   South: pivot X + 2
+    East:  pivot Z + 2   West:  pivot Z − 2
+  The door piece itself uses the wall pivot position unchanged (visually
+  correct). Only the ExitPoint receives this correction.
+
   Apply Bounds only updates boundsSize / boundsOffset on RoomPiece.
   Rebuild Exits from Doors re-stamps exits from the doors/ hierarchy
   using DetectExitDirection (XZ-nearest-wall + Up/Down interior check).
@@ -575,13 +586,15 @@ Dispatch based on candidates.Count and CornerNeedsHalfWall:
   candidates.Count == 3 → Medium-like span (24-unit wall = 3 non-corner slots)
     CornerNeedsHalfWall returns false (_corner_ corners):
       DoDoubleDoorMediumStandard — destroys all 3 candidates
-        flanks replaced with half walls (COMP_Wall_01_M_straight_large_half_R)
-        flipped flank shifts FloorStep toward its corner along run axis:
-          North flank hi (NE side): flip + shift (-FloorStep on X)
-          South flank lo (SW side): flip + shift (+FloorStep on X)
-          East  flank lo (SE side): flip + shift (+FloorStep on Z)
-          West  flank hi (NW side): flip + shift (-FloorStep on Z)
-        un-flipped flank stays at candidate position
+        flanks replaced with half walls using _L/_R selection:
+          North lo (NW side): _R preferred, else _L + flip + shift (−FloorStep X)
+          North hi (NE side): _L, no flip
+          South lo (SW side): _L, no flip
+          South hi (SE side): _R preferred, else _L + flip + shift (+FloorStep X)
+          East  lo (SE side): _L, no flip
+          East  hi (NE side): _R preferred, else _L + flip + shift (+FloorStep Z)
+          West  lo (SW side): _L, no flip
+          West  hi (NW side): _R preferred, else _L + flip + shift (−FloorStep Z)
     CornerNeedsHalfWall returns true (angle/concave/convex corners):
       DoDoubleDoorMediumSpecial — destroys all wall run pieces
         re-places full walls at corner-adjacent grid positions
@@ -596,10 +609,40 @@ Dispatch based on candidates.Count and CornerNeedsHalfWall:
 CornerNeedsHalfWall: returns false if name ends "_2"; otherwise true if
   name contains "angle", "concave", or "convex".
 
-Half-wall _R suffix rule:
-  Geometry always on local +X of piece.
-  The flank whose +X points INTO the opening needs flip (180° Y) + pivot shift.
-  The flank whose +X points AWAY from the opening needs no correction.
+Half-wall _L/_R selection — PREFERRED when _L available:
+  Geometry orientation (empirically verified — suffix naming ≠ Unity axis):
+    _R suffix: geometry sits on local -X of pivot.
+    _L suffix: geometry sits on local +X of pivot.
+  When L and R are placed at the same transform they form a complete full wall.
+
+  After the base-rotation flip (walls now face inward), _R is the preferred
+  variant for mirrored slots. Both _R and the _L+flip fallback also require
+  the shiftToward displacement — the shift corrects pivot-to-geometry offset
+  regardless of which prefab variant is used.
+
+  Per-slot selection in BuildWalls:
+    N_0 (NW corner): _L, no flip, no shift
+    N_last (NE):     _R + shift, or _L + flip + shift (fallback)
+    S_0 (SW):        _R + shift, or _L + flip + shift (fallback)
+    S_last (SE):     _L, no flip, no shift
+    E_0 (SE):        _R + shift, or _L + flip + shift (fallback)
+    E_last (NE):     _L, no flip, no shift
+    W_0 (SW):        _L, no flip, no shift
+    W_last (NW):     _R + shift, or _L + flip + shift (fallback)
+
+  Double-door flank selection (DoDoubleDoorMediumStandard):
+    North lo, West lo: _R + shift, or _L + flip + shift (fallback)
+    North hi, West hi: _L, no flip, no shift
+    South lo, East lo: _L, no flip, no shift
+    South hi, East hi: _R + shift, or _L + flip + shift (fallback)
+
+  Fallback: when the catalogue lacks an _L variant for the given size,
+  _L + flipRotation + shiftToward is used. GetHalfWallPrefabs(sz, Left)
+  falls back to all half-walls of that size (= the _R prefab), so the
+  fallback still produces _R + flip + shift behaviour.
+
+  Sizes with _L currently in catalogue: _large_.
+  _med_ and _small_ fall back to _L-call→_R + flip + shift until _L added.
 
 ## LVL_Configurator
 EditorWindow: LevelGen → LVL Configurator
