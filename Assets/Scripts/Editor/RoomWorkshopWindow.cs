@@ -1016,98 +1016,74 @@ namespace LevelGen
             {
                 float yOff = tier * WallTier;
 
-                // North: N_0=NW → _L (no flip, no shift); N_last=NE → _R+shift if _L available else _L+flip+shift
+                // North: N_0=NW no flip/no shift; N_last=NE flip+shift toward centre
                 {
                     var p = GetWallEntriesForSide(_wallNEnabled, _wallNDirIdx);
                     if (p.Count > 0)
                     {
-                        WallSize sz   = InferWallSize(p);
-                        var halfR     = GetHalfWallPrefabs(sz, HalfSide.Right);
-                        var halfL     = GetHalfWallPrefabs(sz, HalfSide.Left);
-                        bool useLEnd  = neHalf && HasHalfL(sz);
+                        var half = GetHalfWallPrefabs(InferWallSize(p));
                         if (nwHalf && neHalf && perSideX == 2)
-                        {
-                            // TODO: small-room case needs _L/_R once all sizes have _L variants
-                            PlaceInGroup(wallsGrp, p, new Vector3(startN + FloorStep * 0.5f, yOff, northZ), Quaternion.Euler(0f, 180f, 0f), TierName("Wall_N_0", tier));
-                        }
+                            PlaceInGroup(wallsGrp, p, new Vector3(startN + FloorStep * 0.5f, yOff, northZ), Quaternion.identity, TierName("Wall_N_0", tier));
                         else
                             PlaceWallRun(wallsGrp, p, perSideX, startN, northZ, true,
-                                Quaternion.Euler(0f, 180f, 0f), "N",
-                                startOverride:   nwHalf ? halfL : null,
-                                endOverride:     neHalf ? (useLEnd ? halfR : halfL) : null,
-                                flipEndRotation: neHalf && !useLEnd,
+                                Quaternion.identity, "N",
+                                startOverride:   nwHalf ? half : null,
+                                endOverride:     neHalf ? half : null,
+                                flipEndRotation: neHalf,
                                 shiftEndToward:  neHalf,
                                 yOffset: yOff, tier: tier);
                     }
                 }
-                // South: S_0=SW → _R+shift if _L available else _L+flip+shift; S_last=SE → _L (no flip, no shift)
+                // South: S_0=SW flip+shift toward centre; S_last=SE no flip/no shift
                 {
                     var p = GetWallEntriesForSide(_wallSEnabled, _wallSDirIdx);
                     if (p.Count > 0)
                     {
-                        WallSize sz    = InferWallSize(p);
-                        var halfR      = GetHalfWallPrefabs(sz, HalfSide.Right);
-                        var halfL      = GetHalfWallPrefabs(sz, HalfSide.Left);
-                        bool useLStart = swHalf && HasHalfL(sz);
+                        var half = GetHalfWallPrefabs(InferWallSize(p));
                         if (swHalf && seHalf && perSideX == 2)
-                        {
-                            // TODO: small-room case needs _L/_R once all sizes have _L variants
-                            PlaceInGroup(wallsGrp, p, new Vector3(startS + FloorStep * 0.5f, yOff, southZ), Quaternion.identity, TierName("Wall_S_0", tier));
-                        }
+                            PlaceInGroup(wallsGrp, p, new Vector3(startS + FloorStep * 0.5f, yOff, southZ), Quaternion.Euler(0f, 180f, 0f), TierName("Wall_S_0", tier));
                         else
                             PlaceWallRun(wallsGrp, p, perSideX, startS, southZ, true,
-                                Quaternion.identity, "S",
-                                startOverride:     swHalf ? (useLStart ? halfR : halfL) : null,
-                                endOverride:       seHalf ? halfL : null,
-                                flipStartRotation: swHalf && !useLStart,
+                                Quaternion.Euler(0f, 180f, 0f), "S",
+                                startOverride:     swHalf ? half : null,
+                                endOverride:       seHalf ? half : null,
+                                flipStartRotation: swHalf,
                                 shiftStartToward:  swHalf,
                                 yOffset: yOff, tier: tier);
                     }
                 }
-                // East: E_0=SE → _R+shift if _L available else _L+flip+shift; E_last=NE → _L (no flip, no shift)
+                // East: E_0=SE flip+shift toward centre; E_last=NE no flip/no shift
                 {
                     var p = GetWallEntriesForSide(_wallEEnabled, _wallEDirIdx);
                     if (p.Count > 0)
                     {
-                        WallSize sz    = InferWallSize(p);
-                        var halfR      = GetHalfWallPrefabs(sz, HalfSide.Right);
-                        var halfL      = GetHalfWallPrefabs(sz, HalfSide.Left);
-                        bool useLStart = seHalf && HasHalfL(sz);
+                        var half = GetHalfWallPrefabs(InferWallSize(p));
                         if (seHalf && neHalf && perSideZ == 2)
-                        {
-                            // TODO: small-room case needs _L/_R once all sizes have _L variants
-                            PlaceInGroup(wallsGrp, p, new Vector3(eastX, yOff, startE + FloorStep * 0.5f), Quaternion.Euler(0f, -90f, 0f), TierName("Wall_E_0", tier));
-                        }
+                            PlaceInGroup(wallsGrp, p, new Vector3(eastX, yOff, startE + FloorStep * 0.5f), Quaternion.Euler(0f, 90f, 0f), TierName("Wall_E_0", tier));
                         else
                             PlaceWallRun(wallsGrp, p, perSideZ, startE, eastX, false,
-                                Quaternion.Euler(0f, -90f, 0f), "E",
-                                startOverride:     seHalf ? (useLStart ? halfR : halfL) : null,
-                                endOverride:       neHalf ? halfL : null,
-                                flipStartRotation: seHalf && !useLStart,
+                                Quaternion.Euler(0f, 90f, 0f), "E",
+                                startOverride:     seHalf ? half : null,
+                                endOverride:       neHalf ? half : null,
+                                flipStartRotation: seHalf,
                                 shiftStartToward:  seHalf,
                                 yOffset: yOff, tier: tier);
                     }
                 }
-                // West: W_0=SW → _L (no flip, no shift); W_last=NW → _R+shift if _L available else _L+flip+shift
+                // West: W_0=SW no flip/no shift; W_last=NW flip+shift toward centre
                 {
                     var p = GetWallEntriesForSide(_wallWEnabled, _wallWDirIdx);
                     if (p.Count > 0)
                     {
-                        WallSize sz  = InferWallSize(p);
-                        var halfR    = GetHalfWallPrefabs(sz, HalfSide.Right);
-                        var halfL    = GetHalfWallPrefabs(sz, HalfSide.Left);
-                        bool useLEnd = nwHalf && HasHalfL(sz);
+                        var half = GetHalfWallPrefabs(InferWallSize(p));
                         if (swHalf && nwHalf && perSideZ == 2)
-                        {
-                            // TODO: small-room case needs _L/_R once all sizes have _L variants
-                            PlaceInGroup(wallsGrp, p, new Vector3(westX, yOff, startW + FloorStep * 0.5f), Quaternion.Euler(0f, 90f, 0f), TierName("Wall_W_0", tier));
-                        }
+                            PlaceInGroup(wallsGrp, p, new Vector3(westX, yOff, startW + FloorStep * 0.5f), Quaternion.Euler(0f, -90f, 0f), TierName("Wall_W_0", tier));
                         else
                             PlaceWallRun(wallsGrp, p, perSideZ, startW, westX, false,
-                                Quaternion.Euler(0f, 90f, 0f), "W",
-                                startOverride:   swHalf ? halfL : null,
-                                endOverride:     nwHalf ? (useLEnd ? halfR : halfL) : null,
-                                flipEndRotation: nwHalf && !useLEnd,
+                                Quaternion.Euler(0f, -90f, 0f), "W",
+                                startOverride:   swHalf ? half : null,
+                                endOverride:     nwHalf ? half : null,
+                                flipEndRotation: nwHalf,
                                 shiftEndToward:  nwHalf,
                                 yOffset: yOff, tier: tier);
                     }
@@ -1278,41 +1254,22 @@ namespace LevelGen
         }
 
 
-        private enum HalfSide { Left, Right }
-
         /// <summary>
-        /// Returns half-wall entries for the given size and side (_L or _R suffix).
-        /// Falls back to any half-wall match when the exact suffix is absent.
+        /// Returns wall entries that are the half-length variant adjacent to angle/concave corners
+        /// (e.g. COMP_Wall_01_M_straight_large_half_R).
+        /// Falls back to null (caller uses the full piece) when none are found.
         /// </summary>
-        private List<PieceCatalogue.PieceEntry> GetHalfWallPrefabs(WallSize size, HalfSide side)
+        private List<PieceCatalogue.PieceEntry> GetHalfWallPrefabs(WallSize size)
         {
-            string s      = WallSizeString(size);
-            string suffix = side == HalfSide.Left ? "_l" : "_r";
-            var all = GetEntriesByType(PieceCatalogue.PieceType.Wall)
+            string s = WallSizeString(size);
+            var result = GetEntriesByType(PieceCatalogue.PieceType.Wall)
                 .FindAll(e => e.prefab != null
                     && e.prefab.name.ToLower().Contains("straight")
                     && e.prefab.name.ToLower().Contains(s)
                     && e.prefab.name.ToLower().Contains("half"));
-            if (all.Count == 0)
+            if (result.Count == 0)
                 Debug.LogWarning($"[RoomWorkshop] No straight+{s}+half Wall entries — adjacent wall will use full piece.");
-            var exact = all.FindAll(e => e.prefab.name.ToLower().EndsWith(suffix));
-            return exact.Count > 0 ? exact : all;
-        }
-
-        /// <summary>Backward-compatible alias — returns the _R half-wall entries.</summary>
-        private List<PieceCatalogue.PieceEntry> GetHalfWallPrefabs(WallSize size) =>
-            GetHalfWallPrefabs(size, HalfSide.Right);
-
-        /// <summary>True when the catalogue has an _L half-wall prefab for this size.</summary>
-        private bool HasHalfL(WallSize size)
-        {
-            string s = WallSizeString(size);
-            return GetEntriesByType(PieceCatalogue.PieceType.Wall).Exists(e =>
-                e.prefab != null
-                && e.prefab.name.ToLower().Contains("straight")
-                && e.prefab.name.ToLower().Contains(s)
-                && e.prefab.name.ToLower().Contains("half")
-                && e.prefab.name.ToLower().EndsWith("_l"));
+            return result;
         }
 
         /// <summary>All Corner-type entries in the catalogue (all variants: standard, angle, concave, convex).</summary>
@@ -1504,12 +1461,11 @@ namespace LevelGen
 
                 foreach (var (wallPiece, _) in slots)
                 {
-                    Vector3 localPos  = wallPiece.localPosition;
+                    Vector3 localPos = wallPiece.localPosition;
                     string  pieceName = wallPiece.name;
                     Undo.DestroyObjectImmediate(wallPiece.gameObject);
-                    Vector3 exitPos = DoorCenterFromWallPivot(wall, localPos);
-                    StampExitPoint(exitDir, exitPos);
-                    Debug.Log($"[RoomWorkshop] Removed {pieceName} (tier {selectedTier}) — opening on {wall}, ExitPoint.{exitDir} at {exitPos}.");
+                    StampExitPoint(exitDir, localPos);
+                    Debug.Log($"[RoomWorkshop] Removed {pieceName} (tier {selectedTier}) — opening on {wall}, ExitPoint.{exitDir} at {localPos}.");
                 }
             }
 
@@ -1565,8 +1521,6 @@ namespace LevelGen
         /// <summary>
         /// Medium + standard (_corner_) corners: candidates[1] (centre) removed,
         /// candidates[0] and candidates[2] replaced with half walls.
-        /// Uses _L prefab when available for the flanks that need mirrored geometry;
-        /// falls back to _R + flip + shift when _L is absent.
         /// </summary>
         private void DoDoubleDoorMediumStandard(
             WallSide wall,
@@ -1575,65 +1529,19 @@ namespace LevelGen
             Transform wallsGrp)
         {
             var wallEntries = GetWallEntriesForSide(true, GetDirIdxForWall(wall));
-            WallSize sz = InferWallSize(wallEntries);
-            var halfR   = GetHalfWallPrefabs(sz, HalfSide.Right);
-            var halfL   = GetHalfWallPrefabs(sz, HalfSide.Left);
-            bool hasL   = HasHalfL(sz);
+            var halfEntries = GetHalfWallPrefabs(InferWallSize(wallEntries));
 
+            // Flank rotation: geometry must face AWAY from the opening.
+            // half_R geometry is on local +X; facing away from the opening:
+            //   candidates[0] (low side): North/West need flip; South/East do not.
+            //   candidates[2] (high side): South/East need flip; North/West do not.
             Quaternion baseRot = WallRotation(wall);
+            bool flipLo = wall == WallSide.North || wall == WallSide.West;
+            bool flipHi = wall == WallSide.South || wall == WallSide.East;
+            Quaternion rotLo = flipLo ? baseRot * Quaternion.Euler(0f, 180f, 0f) : baseRot;
+            Quaternion rotHi = flipHi ? baseRot * Quaternion.Euler(0f, 180f, 0f) : baseRot;
 
-            // Shift vectors (always applied when mirroring is needed — same for _L and _R fallback)
-            Vector3 loShift = wall switch
-            {
-                WallSide.North => new Vector3(-FloorStep, 0f, 0f),
-                WallSide.West  => new Vector3(0f, 0f, -FloorStep),
-                _              => Vector3.zero,
-            };
-            Vector3 hiShift = wall switch
-            {
-                WallSide.South => new Vector3( FloorStep, 0f, 0f),
-                WallSide.East  => new Vector3(0f, 0f,  FloorStep),
-                _              => Vector3.zero,
-            };
-
-            // Lo flank (candidates[0]): North/West need mirrored geometry
-            bool loNeedsMirror = wall == WallSide.North || wall == WallSide.West;
-            bool useLoL        = loNeedsMirror && hasL;
-            List<PieceCatalogue.PieceEntry> loEntries;
-            Quaternion rotLo;
-            Vector3 loShiftFinal;
-            if (loNeedsMirror)
-            {
-                loEntries    = useLoL ? halfR : halfL;
-                rotLo        = useLoL ? baseRot : baseRot * Quaternion.Euler(0f, 180f, 0f);
-                loShiftFinal = loShift;
-            }
-            else  // South/East lo — _L, no flip, no shift
-            {
-                loEntries    = halfL;
-                rotLo        = baseRot;
-                loShiftFinal = Vector3.zero;
-            }
-
-            // Hi flank (candidates[2]): South/East need mirrored geometry
-            bool hiNeedsMirror = wall == WallSide.South || wall == WallSide.East;
-            bool useHiL        = hiNeedsMirror && hasL;
-            List<PieceCatalogue.PieceEntry> hiEntries;
-            Quaternion rotHi;
-            Vector3 hiShiftFinal;
-            if (hiNeedsMirror)
-            {
-                hiEntries    = useHiL ? halfR : halfL;
-                rotHi        = useHiL ? baseRot : baseRot * Quaternion.Euler(0f, 180f, 0f);
-                hiShiftFinal = hiShift;
-            }
-            else  // North/West hi — _L, no flip, no shift
-            {
-                hiEntries    = halfL;
-                rotHi        = baseRot;
-                hiShiftFinal = Vector3.zero;
-            }
-
+            // Capture positions before destruction
             Vector3 pos0 = candidates[0].t.localPosition;
             Vector3 pos1 = candidates[1].t.localPosition;
             Vector3 pos2 = candidates[2].t.localPosition;
@@ -1643,10 +1551,26 @@ namespace LevelGen
             Undo.DestroyObjectImmediate(candidates[2].t.gameObject);
 
             string pfx = WallPrefix(wall);
-            if (loEntries.Count > 0 && hiEntries.Count > 0)
+            // The flipped half-wall has its geometry pointing away from the opening (toward the corner).
+            // Its pivot must shift one FloorStep toward that corner so the geometry fills the gap correctly.
+            // flipLo walls (North / West): shift the lo flank toward its near corner.
+            // flipHi walls (South / East): shift the hi flank toward its near corner.
+            Vector3 loShift = wall switch
             {
-                PlaceInGroup(wallsGrp, loEntries, pos0 + loShiftFinal, rotLo, $"Wall_{pfx}_dbl_lo");
-                PlaceInGroup(wallsGrp, hiEntries, pos2 + hiShiftFinal, rotHi, $"Wall_{pfx}_dbl_hi");
+                WallSide.North => new Vector3(-FloorStep, 0f, 0f),   // toward NW corner (−X)
+                WallSide.West  => new Vector3(0f, 0f, -FloorStep),   // toward SW corner (−Z)
+                _              => Vector3.zero,
+            };
+            Vector3 hiShift = wall switch
+            {
+                WallSide.South => new Vector3( FloorStep, 0f, 0f),   // toward SE corner (+X)
+                WallSide.East  => new Vector3(0f, 0f,  FloorStep),   // toward NE corner (+Z)
+                _              => Vector3.zero,
+            };
+            if (halfEntries.Count > 0)
+            {
+                PlaceInGroup(wallsGrp, halfEntries, pos0 + loShift, rotLo, $"Wall_{pfx}_dbl_lo");
+                PlaceInGroup(wallsGrp, halfEntries, pos2 + hiShift, rotHi, $"Wall_{pfx}_dbl_hi");
             }
             else
             {
@@ -1771,25 +1695,6 @@ namespace LevelGen
 
         // ── Wall-run positional helpers ───────────────────────────────────────
 
-        /// <summary>
-        /// Converts a wall piece's pivot position to the geometric center of its door opening.
-        /// Wall pieces have an edge pivot at one end of their 4-unit slot; the actual
-        /// opening center is half a FloorStep along the run axis in the direction the
-        /// geometry extends toward.
-        /// </summary>
-        private static Vector3 DoorCenterFromWallPivot(WallSide wall, Vector3 wallPivotPos)
-        {
-            const float h = FloorStep * 0.5f;
-            return wall switch
-            {
-                WallSide.North => wallPivotPos + new Vector3(-h, 0f, 0f),
-                WallSide.South => wallPivotPos + new Vector3( h, 0f, 0f),
-                WallSide.East  => wallPivotPos + new Vector3(0f, 0f,  h),
-                WallSide.West  => wallPivotPos + new Vector3(0f, 0f, -h),
-                _              => wallPivotPos,
-            };
-        }
-
         /// <summary>Returns the standard (un-shifted) grid position for slot <paramref name="index"/> on <paramref name="wall"/>.</summary>
         private Vector3 WallRunPosition(WallSide wall, int index)
         {
@@ -1816,10 +1721,10 @@ namespace LevelGen
 
         private static Quaternion WallRotation(WallSide wall) => wall switch
         {
-            WallSide.North => Quaternion.Euler(0f, 180f, 0f),
-            WallSide.South => Quaternion.identity,
-            WallSide.East  => Quaternion.Euler(0f, -90f, 0f),
-            _              => Quaternion.Euler(0f,  90f, 0f),
+            WallSide.North => Quaternion.identity,
+            WallSide.South => Quaternion.Euler(0f, 180f, 0f),
+            WallSide.East  => Quaternion.Euler(0f,  90f, 0f),
+            _              => Quaternion.Euler(0f, -90f, 0f),
         };
 
         /// <summary>Returns <paramref name="baseName"/> for tier 0, or <c>{baseName}_t{tier}</c> for higher tiers.</summary>
